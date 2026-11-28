@@ -3,6 +3,7 @@ import {
   BarChart3,
   Briefcase,
   FlaskConical,
+  Gauge,
   LayoutDashboard,
   Moon,
   Settings2,
@@ -16,6 +17,7 @@ export const TABS = [
   { key: "market", label: "Ринок і прогноз", icon: BarChart3 },
   { key: "backtest", label: "Backtest Lab", icon: FlaskConical },
   { key: "portfolio", label: "Портфель і ризик", icon: Briefcase },
+  { key: "quality", label: "Якість моделей", icon: Gauge },
 ] as const;
 
 export type ActiveTab = (typeof TABS)[number]["key"];

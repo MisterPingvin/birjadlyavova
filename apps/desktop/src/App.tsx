@@ -30,6 +30,9 @@ const MarketChart = lazy(() =>
 const BacktestLab = lazy(() =>
   import("@/components/BacktestLab").then((m) => ({ default: m.BacktestLab }))
 );
+const ModelQuality = lazy(() =>
+  import("@/components/ModelQuality").then((m) => ({ default: m.ModelQuality }))
+);
 const PortfolioRiskLab = lazy(() =>
   import("@/components/PortfolioRiskLab").then((m) => ({ default: m.PortfolioRiskLab }))
 );
@@ -259,6 +262,8 @@ export default function App() {
           }}
           onOpenPortfolio={() => setActiveTab("portfolio")}
         />
+      ) : activeTab === "quality" ? (
+        <ModelQuality />
       ) : activeTab === "backtest" ? (
         <BacktestLab />
       ) : activeTab === "portfolio" ? (

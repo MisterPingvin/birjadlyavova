@@ -305,7 +305,7 @@ export function PortfolioRiskLab() {
         subtitle="Позиції, дохідність і ризик обраного портфеля"
       />
       {/* Left Column: Portfolio List + Add Transaction */}
-      <section className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-5">
+      <section className="col-span-12 lg:col-span-4 2xl:col-span-3 space-y-5">
         <div className="card p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
@@ -516,7 +516,7 @@ export function PortfolioRiskLab() {
       </section>
 
       {/* Right Column: Risk Metrics, Correlation Heatmap, Positions, Transactions */}
-      <section className="col-span-12 lg:col-span-8 xl:col-span-9 space-y-5">
+      <section className="col-span-12 lg:col-span-8 2xl:col-span-9 min-w-0 space-y-5">
         {/* Top Risk Metrics Panel */}
         <div className="card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">

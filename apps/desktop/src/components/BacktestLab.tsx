@@ -49,6 +49,9 @@ function downloadTradesCsv(
   URL.revokeObjectURL(url);
 }
 
+const MIN_THRESHOLD = 0.33;
+const MAX_THRESHOLD = 0.95;
+
 function EquityCurveChart({ items }: { items: EquityPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const theme = useTheme((st) => st.theme);
@@ -256,6 +259,14 @@ export function BacktestLab() {
     },
   });
 
+  // Межі збігаються з BacktestStrategyParams в API.
+  const threshold = Number(entryThreshold);
+  const inputError = !(threshold >= MIN_THRESHOLD && threshold <= MAX_THRESHOLD)
+    ? `Поріг входу має бути від ${MIN_THRESHOLD} до ${MAX_THRESHOLD}.`
+    : periodFrom && periodTo && periodFrom >= periodTo
+      ? "Дата «Від» має бути раніше за дату «До»."
+      : null;
+
   const createMutation = useMutation({
     mutationFn: async () => {
       const res = await apiClient.POST("/api/v1/backtests", {
@@ -266,7 +277,7 @@ export function BacktestLab() {
           period: { from: periodFrom, to: periodTo },
           mode,
           strategy: {
-            entry_threshold: Number(entryThreshold) || 0.55,
+            entry_threshold: threshold,
             min_margin: 0.1,
             exit_mode: "label_barriers",
             position_size: Math.min(1, Math.max(0.1, Number(positionSize) || 1.0)),
@@ -311,7 +322,7 @@ export function BacktestLab() {
         subtitle="Перевірка стратегії на історичних даних порівняно з базовими стратегіями"
       />
       {/* Left: Backtest Launch Form & Run History */}
-      <section className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-5">
+      <section className="col-span-12 lg:col-span-4 2xl:col-span-3 space-y-5">
         <div className="card p-4 space-y-3">
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-2">
             <Play className="w-4 h-4 text-indigo-400" />
@@ -369,14 +380,15 @@ export function BacktestLab() {
             </label>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-3 items-end gap-2 text-xs">
             <label className="space-y-1">
               <span className="text-slate-400">Поріг входу</span>
               <input
                 type="number"
                 step="0.05"
-                min="0.35"
-                max="0.90"
+                min={MIN_THRESHOLD}
+                max={MAX_THRESHOLD}
+                aria-invalid={!(threshold >= MIN_THRESHOLD && threshold <= MAX_THRESHOLD)}
                 value={entryThreshold}
                 onChange={(e) => setEntryThreshold(e.target.value)}
                 className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-slate-200"
@@ -420,10 +432,10 @@ export function BacktestLab() {
             Виконання: <span className="font-mono">open[t+1]</span> · Витрати: 10 bps + 5 bps
           </div>
 
-          {formError && (
+          {(inputError ?? formError) && (
             <div className="p-2.5 rounded bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300 flex gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>{formError}</span>
+              <span>{inputError ?? formError}</span>
             </div>
           )}
 
@@ -444,7 +456,7 @@ export function BacktestLab() {
 
           <button
             onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending || activeJobId !== null}
+            disabled={inputError !== null || createMutation.isPending || activeJobId !== null}
             className="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-xs font-semibold text-white transition-colors"
           >
             {createMutation.isPending ? "Запуск..." : "Запустити бектест"}
@@ -486,7 +498,7 @@ export function BacktestLab() {
       </section>
 
       {/* Right: Equity Curve, Metrics vs Baselines, Folds, Trades, Models */}
-      <section className="col-span-12 lg:col-span-8 xl:col-span-9 space-y-5">
+      <section className="col-span-12 lg:col-span-8 2xl:col-span-9 min-w-0 space-y-5">
         <div className="card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
