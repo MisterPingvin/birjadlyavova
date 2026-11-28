@@ -17,6 +17,7 @@ const API_PORT: u16 = 8000;
 const COMPOSE_FILE: &str = "infra/compose/docker-compose.dev.yml";
 
 /// Процес API, запущений програмою. `None`, якщо API вже працював до запуску.
+/// Фонові процеси оновлення даних окремо не зберігаються: їх завершує Job Object.
 #[derive(Default, Clone)]
 pub struct Backend(Arc<Mutex<Option<Child>>>);
 
@@ -162,6 +163,46 @@ fn kill_with_app(child: &Child) {
     }
 }
 
+/// Запускає фонове оновлення даних. Помилка тут не блокує програму:
+/// інтерфейс працює з уже збереженими даними, а причина залишається в логах.
+fn start_data_updates(root: &Path, python: &Path, logs: &Path, history_days: &str) {
+    let schedule = logs.join("celerybeat-schedule");
+    let schedule = schedule.to_string_lossy();
+    let jobs: [(&str, Vec<&str>); 3] = [
+        // Довантажує бари, пропущені, поки програма була закрита.
+        ("desktop-backfill.log", vec!["scripts/backfill.py", "--days", history_days]),
+        (
+            "desktop-worker.log",
+            vec![
+                "-m", "celery", "-A", "app.worker.celery_app", "worker", "-l", "INFO", "-P",
+                "solo", "-Q", "default,ingest,inference,nlp,alerts",
+            ],
+        ),
+        (
+            "desktop-beat.log",
+            vec![
+                "-m", "celery", "-A", "app.worker.celery_app", "beat", "-l", "INFO", "-s",
+                &schedule,
+            ],
+        ),
+    ];
+    for (log_name, args) in jobs {
+        let log = logs.join(log_name);
+        let spawned = File::create(&log)
+            .map_err(|e| e.to_string())
+            .and_then(|_| hidden(python, root, &log))
+            .and_then(|mut cmd| cmd.args(args).spawn().map_err(|e| e.to_string()));
+        match spawned {
+            Ok(child) => kill_with_app(&child),
+            Err(e) => {
+                if let Ok(mut file) = open_log(&log) {
+                    let _ = writeln!(file, "Не вдалося запустити фонове оновлення: {e}");
+                }
+            }
+        }
+    }
+}
+
 fn boot(app: &AppHandle, backend: &Backend) -> Result<(), String> {
     // Замок тримається весь запуск, щоб паралельний виклик не підняв другий API.
     let mut slot = backend.0.lock().map_err(|e| e.to_string())?;
@@ -209,6 +250,8 @@ fn boot(app: &AppHandle, backend: &Backend) -> Result<(), String> {
         "--port",
     ])
     .arg(API_PORT.to_string());
+    // Бектест працює з іншої робочої папки, ніж API, тому шлях до артефактів має бути абсолютним.
+    api.env("ARTIFACTS_DIR", root.join("var").join("artifacts"));
     let child = api.spawn().map_err(|e| format!("Не вдалося запустити API: {e}"))?;
     kill_with_app(&child);
     let child = slot.insert(child);
@@ -235,6 +278,8 @@ fn boot(app: &AppHandle, backend: &Backend) -> Result<(), String> {
         seed.arg("scripts/seed.py");
         run(seed, Duration::from_secs(120)).map_err(|e| fail("Не вдалося додати демо-дані", e))?;
     }
+    // Порожня база отримує повну історію, наявна — лише останній місяць.
+    start_data_updates(&root, &python, &logs, if empty { "730" } else { "30" });
     Ok(())
 }
 

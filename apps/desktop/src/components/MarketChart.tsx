@@ -71,6 +71,8 @@ export function MarketChart({
 }: MarketChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const theme = useTheme((st) => st.theme);
+  // Масштаб і позиція відносно правого краю переживають оновлення даних.
+  const viewRef = useRef<{ width: number; fromEnd: number } | null>(null);
 
   const subPaneCount = (toggles.rsi14 ? 1 : 0) + (toggles.macd ? 1 : 0);
   const chartHeight = 420 + subPaneCount * 115;
@@ -319,7 +321,11 @@ export function MarketChart({
     }
 
     // Show latest ~140 candles by default so candlesticks are crisp while all 500 remain scrollable
-    if (candleData.length > 140) {
+    const saved = viewRef.current;
+    if (saved) {
+      const to = candleData.length - saved.fromEnd;
+      chart.timeScale().setVisibleLogicalRange({ from: to - saved.width, to });
+    } else if (candleData.length > 140) {
       chart.timeScale().setVisibleLogicalRange({
         from: candleData.length - 140,
         to: candleData.length + 3,
@@ -337,6 +343,10 @@ export function MarketChart({
     observer.observe(container);
 
     return () => {
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if (range) {
+        viewRef.current = { width: range.to - range.from, fromEnd: candleData.length - range.to };
+      }
       observer.disconnect();
       chart.remove();
     };

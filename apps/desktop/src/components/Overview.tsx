@@ -45,6 +45,7 @@ function AssetCard({ instrument, onOpen }: { instrument: Instrument; onOpen: () 
   });
   const candles = useQuery({
     queryKey: ["candles", symbol, "1h", "spark"],
+    refetchInterval: 60_000,
     queryFn: async () =>
       (
         await apiClient.GET("/api/v1/instruments/{id}/candles", {

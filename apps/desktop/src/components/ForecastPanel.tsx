@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, type components } from "@finsight/api-client";
 import { apiClient } from "@/lib/api";
@@ -17,13 +18,21 @@ export interface ForecastPanelProps {
   symbol: string;
   timeframe: "1h" | "1d";
   currentPrice?: number;
+  /** Час відкриття останнього закритого 1h-бара. */
+  latestBarAt?: string;
 }
 
-export function ForecastPanel({ symbol, timeframe, currentPrice }: ForecastPanelProps) {
+export function ForecastPanel({
+  symbol,
+  timeframe,
+  currentPrice,
+  latestBarAt,
+}: ForecastPanelProps) {
   const queryClient = useQueryClient();
 
   const predictionQuery = useQuery({
     queryKey: ["prediction", symbol, timeframe],
+    refetchInterval: (query) => (query.state.status === "error" ? false : 60_000),
     queryFn: async (): Promise<PredictionResponse | null> => {
       const res = await apiClient.GET("/api/v1/predictions", {
         params: {
@@ -55,7 +64,22 @@ export function ForecastPanel({ symbol, timeframe, currentPrice }: ForecastPanel
     },
   });
 
-  const errObj = runMutation.error ?? predictionQuery.error;
+  // Прогноз, старший за останній бар, перераховується сам: одна спроба на кожен бар.
+  const attemptedRef = useRef(new Set<string>());
+  const predictedAt = predictionQuery.data?.as_of;
+  const { mutate, isPending } = runMutation;
+  useEffect(() => {
+    if (timeframe !== "1h" || !predictedAt || !latestBarAt || isPending) return;
+    if (Date.parse(predictedAt) >= Date.parse(latestBarAt)) return;
+    const attempt = `${symbol}:${latestBarAt}`;
+    if (attemptedRef.current.has(attempt)) return;
+    attemptedRef.current.add(attempt);
+    mutate({ symbol, tf: timeframe });
+  }, [symbol, timeframe, predictedAt, latestBarAt, isPending, mutate]);
+
+  // Помилка стосується лише того активу, для якого запускали розрахунок.
+  const runError = runMutation.variables?.symbol === symbol ? runMutation.error : null;
+  const errObj = runError ?? predictionQuery.error;
   const isModelNotReady =
     errObj instanceof ApiError &&
     (errObj.status === 503 || errObj.code === "MODEL_NOT_READY");

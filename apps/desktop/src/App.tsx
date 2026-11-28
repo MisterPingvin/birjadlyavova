@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CURRENT_API_BASE_URL, apiClient } from "@/lib/api";
 import { Sidebar, TABS, type ActiveTab } from "@/components/Sidebar";
@@ -8,13 +8,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { notify } from "@/stores/toasts";
 import { useTheme } from "@/stores/theme";
 import { formatCurrency, formatDateTime, formatNumber } from "@finsight/shared";
-import {
-  MarketChart,
-  type IndicatorToggles,
-} from "@/components/MarketChart";
+import type { IndicatorToggles } from "@/components/MarketChart";
 import { ForecastPanel } from "@/components/ForecastPanel";
-import { BacktestLab } from "@/components/BacktestLab";
-import { PortfolioRiskLab } from "@/components/PortfolioRiskLab";
 import {
   Activity,
   AlertCircle,
@@ -27,6 +22,17 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
+
+// Важкі екрани та бібліотека графіків завантажуються лише за потреби.
+const MarketChart = lazy(() =>
+  import("@/components/MarketChart").then((m) => ({ default: m.MarketChart }))
+);
+const BacktestLab = lazy(() =>
+  import("@/components/BacktestLab").then((m) => ({ default: m.BacktestLab }))
+);
+const PortfolioRiskLab = lazy(() =>
+  import("@/components/PortfolioRiskLab").then((m) => ({ default: m.PortfolioRiskLab }))
+);
 
 type SupportedTimeframe = "1h" | "1d";
 
@@ -108,6 +114,7 @@ export default function App() {
 
   const candlesQuery = useQuery({
     queryKey: ["candles", selectedSymbol, timeframe],
+    refetchInterval: 60_000,
     enabled: activeTab === "market",
     queryFn: async () => {
       const res = await apiClient.GET("/api/v1/instruments/{id}/candles", {
@@ -122,6 +129,7 @@ export default function App() {
 
   const indicatorsQuery = useQuery({
     queryKey: ["indicators", selectedSymbol, timeframe],
+    refetchInterval: 60_000,
     enabled: activeTab === "market",
     queryFn: async () => {
       const res = await apiClient.GET("/api/v1/instruments/{id}/indicators", {
@@ -136,6 +144,7 @@ export default function App() {
 
   const predictionHistoryQuery = useQuery({
     queryKey: ["prediction-history", selectedSymbol, timeframe],
+    refetchInterval: 60_000,
     enabled: activeTab === "market",
     queryFn: async () => {
       const res = await apiClient.GET("/api/v1/predictions/history", {
@@ -240,6 +249,7 @@ export default function App() {
         onSettingsOpenChange={setApiModalOpen}
       />
       <div key={activeTab} className="page-enter min-w-0 flex-1 overflow-y-auto">
+      <Suspense fallback={<Skeleton className="m-6 h-96" />}>
       {/* Main Content Area */}
       {activeTab === "overview" ? (
         <Overview
@@ -481,6 +491,7 @@ export default function App() {
 
             {/* Lightweight Charts v5 Live Multi-Pane Chart */}
             <MarketChart
+              key={`${selectedSymbol}-${timeframe}`}
               candles={candles}
               indicators={indicators}
               signals={signalHistory}
@@ -528,6 +539,7 @@ export default function App() {
               symbol={selectedSymbol}
               timeframe={timeframe}
               currentPrice={quote?.price}
+              latestBarAt={quote?.ts}
             />
 
             {/* Causal 3-state HMM Regime Card */}
@@ -646,6 +658,7 @@ export default function App() {
         </main>
       )}
 
+      </Suspense>
       </div>
     </div>
   );
