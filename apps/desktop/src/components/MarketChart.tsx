@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { chartTheme } from "@/lib/chartTheme";
+import { useTheme } from "@/stores/theme";
 import {
   CandlestickSeries,
   ColorType,
@@ -68,6 +70,7 @@ export function MarketChart({
   errorMessage,
 }: MarketChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const theme = useTheme((st) => st.theme);
 
   const subPaneCount = (toggles.rsi14 ? 1 : 0) + (toggles.macd ? 1 : 0);
   const chartHeight = 420 + subPaneCount * 115;
@@ -78,21 +81,22 @@ export function MarketChart({
       return;
     }
 
+    const colors = chartTheme();
     const chart = createChart(container, {
       width: container.clientWidth,
       height: chartHeight,
       layout: {
-        background: { type: ColorType.Solid, color: "#020617" },
-        textColor: "#94a3b8",
+        background: { type: ColorType.Solid, color: colors.background },
+        textColor: colors.text,
         panes: {
-          separatorColor: "#1e293b",
+          separatorColor: colors.border,
           separatorHoverColor: "#4f46e5",
           enableResize: true,
         },
       },
       grid: {
-        vertLines: { color: "rgba(30, 41, 59, 0.55)" },
-        horzLines: { color: "rgba(30, 41, 59, 0.55)" },
+        vertLines: { color: colors.grid },
+        horzLines: { color: colors.grid },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
@@ -100,10 +104,10 @@ export function MarketChart({
         horzLine: { color: "#6366f1", width: 1, style: LineStyle.Dashed },
       },
       rightPriceScale: {
-        borderColor: "#1e293b",
+        borderColor: colors.border,
       },
       timeScale: {
-        borderColor: "#1e293b",
+        borderColor: colors.border,
         timeVisible: true,
         secondsVisible: false,
       },
@@ -336,7 +340,7 @@ export function MarketChart({
       observer.disconnect();
       chart.remove();
     };
-  }, [candles, indicators, signals, showSignals, toggles, chartHeight]);
+  }, [candles, indicators, signals, showSignals, toggles, chartHeight, theme]);
 
   if (errorMessage) {
     return (

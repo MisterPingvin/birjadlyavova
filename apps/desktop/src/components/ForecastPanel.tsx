@@ -90,7 +90,7 @@ export function ForecastPanel({ symbol, timeframe, currentPrice }: ForecastPanel
   );
 
   return (
-    <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-4">
+    <div className="card p-4 space-y-4">
       <div className="flex items-center justify-between pb-2 border-b border-slate-800">
         <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
           <BrainCircuit className="w-4 h-4 text-emerald-400" />

@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError } from "@finsight/api-client";
-import {
-  CURRENT_API_BASE_URL,
-  apiClient,
-  getStoredApiBaseUrl,
-  setStoredApiBaseUrl,
-} from "@/lib/api";
+import { CURRENT_API_BASE_URL, apiClient } from "@/lib/api";
+import { Sidebar, TABS, type ActiveTab } from "@/components/Sidebar";
+import { Overview } from "@/components/Overview";
+import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { notify } from "@/stores/toasts";
+import { useTheme } from "@/stores/theme";
 import { formatCurrency, formatDateTime, formatNumber } from "@finsight/shared";
 import {
   MarketChart,
@@ -23,14 +23,12 @@ import {
   Clock,
   FlaskConical,
   RefreshCw,
-  Settings2,
   ShieldCheck,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
 
 type SupportedTimeframe = "1h" | "1d";
-type ActiveTab = "market" | "backtest" | "portfolio";
 
 const INDICATOR_CONTROLS: ReadonlyArray<{
   key: keyof IndicatorToggles;
@@ -47,7 +45,7 @@ const INDICATOR_CONTROLS: ReadonlyArray<{
 
 export default function App() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<ActiveTab>("market");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [selectedSymbol, setSelectedSymbol] = useState("BTCUSDT");
   const [timeframe, setTimeframe] = useState<SupportedTimeframe>("1h");
   const [showSignals, setShowSignals] = useState(true);
@@ -59,11 +57,25 @@ export default function App() {
     rsi14: true,
     macd: false,
   });
-  const [refreshFeedback, setRefreshFeedback] = useState<string | null>(null);
   const [apiModalOpen, setApiModalOpen] = useState(false);
-  const [apiUrlInput, setApiUrlInput] = useState(
-    () => getStoredApiBaseUrl() ?? CURRENT_API_BASE_URL
-  );
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.ctrlKey || event.altKey) return;
+      if (event.shiftKey && event.code === "KeyL") {
+        event.preventDefault();
+        useTheme.getState().toggle();
+        return;
+      }
+      const tab = TABS[Number(event.key) - 1];
+      if (tab) {
+        event.preventDefault();
+        setActiveTab(tab.key);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const healthQuery = useQuery({
     queryKey: ["health"],
@@ -179,7 +191,8 @@ export default function App() {
       return res.data;
     },
     onSuccess: async (data, vars) => {
-      setRefreshFeedback(
+      notify(
+        "success",
         `Оновлено ${data?.rows_written ?? 0} барів (${vars.symbol} ${vars.tf})`
       );
       await Promise.all([
@@ -187,13 +200,6 @@ export default function App() {
         queryClient.invalidateQueries({ queryKey: ["candles", vars.symbol, vars.tf] }),
         queryClient.invalidateQueries({ queryKey: ["indicators", vars.symbol, vars.tf] }),
       ]);
-    },
-    onError: (err) => {
-      if (err instanceof ApiError || err instanceof Error) {
-        setRefreshFeedback(err.message);
-      } else {
-        setRefreshFeedback("Помилка оновлення даних");
-      }
     },
   });
 
@@ -219,148 +225,38 @@ export default function App() {
         : null;
 
   return (
-    <div className="flex flex-col min-h-screen w-full bg-slate-950 text-slate-100 font-sans">
-      {/* Top Navbar */}
-      <header className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-slate-800 bg-slate-900/50 backdrop-blur">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 bg-indigo-600 rounded-lg shadow-lg shadow-indigo-500/20">
-            <Activity className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-              FinSight AI
-              <span className="text-xs font-medium px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                v1.1 · C3 Ризик і портфель
-              </span>
-            </h1>
-            <p className="text-xs text-slate-400">
-              Кросплатформна інтелектуальна система аналізу фінансових активів
-            </p>
-          </div>
-        </div>
-
-        {/* Navigation Tabs + API Status */}
-        <div className="flex items-center gap-4">
-          <nav className="flex bg-slate-800/80 p-1 rounded-lg border border-slate-700 space-x-1 text-xs">
-            <button
-              onClick={() => setActiveTab("market")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
-                activeTab === "market"
-                  ? "bg-indigo-600 text-white font-semibold"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              Ринок і прогноз
-            </button>
-            <button
-              onClick={() => setActiveTab("backtest")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
-                activeTab === "backtest"
-                  ? "bg-indigo-600 text-white font-semibold"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <FlaskConical className="w-3.5 h-3.5" />
-              Backtest Lab
-            </button>
-            <button
-              onClick={() => setActiveTab("portfolio")}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors ${
-                activeTab === "portfolio"
-                  ? "bg-indigo-600 text-white font-semibold"
-                  : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              Портфель і ризик
-            </button>
-          </nav>
-
-          <div className="relative flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setApiModalOpen((prev) => !prev)}
-              title={`Налаштувати сервер API (${CURRENT_API_BASE_URL})`}
-              className="flex items-center space-x-2 text-xs bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 transition-colors"
-            >
-              <div
-                className={`w-2 h-2 rounded-full ${
-                  healthQuery.data?.status === "ok"
-                    ? "bg-emerald-400 animate-pulse"
-                    : "bg-amber-400"
-                }`}
-              />
-              <span className="text-slate-300">
-                API:{" "}
-                {healthQuery.isLoading
-                  ? "перевірка..."
-                  : healthQuery.data?.status === "ok"
-                    ? "онлайн"
-                    : "офлайн"}
-              </span>
-              <Settings2 className="w-3.5 h-3.5 text-slate-400" />
-            </button>
-
-            {apiModalOpen && (
-              <div className="absolute right-0 top-11 z-50 w-80 rounded-xl border border-slate-700 bg-slate-900 p-4 shadow-2xl space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-200">Адреса сервера API</span>
-                  <button
-                    type="button"
-                    onClick={() => setApiModalOpen(false)}
-                    className="text-slate-400 hover:text-slate-200"
-                  >
-                    Закрити
-                  </button>
-                </div>
-                <input
-                  type="url"
-                  value={apiUrlInput}
-                  onChange={(e) => setApiUrlInput(e.target.value)}
-                  placeholder="https://...-8000.app.github.dev або http://localhost:8000"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-indigo-500"
-                />
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Для локального Docker залиште <code className="text-slate-300">http://localhost:8000</code>. Для Codespaces вкажіть Public URL порту <code className="text-slate-300">8000</code>.
-                </p>
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStoredApiBaseUrl("");
-                      window.location.reload();
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800"
-                  >
-                    Скинути
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStoredApiBaseUrl(apiUrlInput);
-                      window.location.reload();
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
-                  >
-                    Зберегти та підключити
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
-
+    <div className="flex min-w-0 flex-1 bg-slate-950 text-slate-100">
+      <Sidebar
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        apiStatus={
+          healthQuery.isLoading
+            ? "checking"
+            : healthQuery.data?.status === "ok"
+              ? "online"
+              : "offline"
+        }
+        settingsOpen={apiModalOpen}
+        onSettingsOpenChange={setApiModalOpen}
+      />
+      <div key={activeTab} className="page-enter min-w-0 flex-1 overflow-y-auto">
       {/* Main Content Area */}
-      {activeTab === "backtest" ? (
+      {activeTab === "overview" ? (
+        <Overview
+          onOpenSymbol={(symbol) => {
+            setSelectedSymbol(symbol);
+            setActiveTab("market");
+          }}
+          onOpenPortfolio={() => setActiveTab("portfolio")}
+        />
+      ) : activeTab === "backtest" ? (
         <BacktestLab />
       ) : activeTab === "portfolio" ? (
         <PortfolioRiskLab />
       ) : (
         <main className="flex-1 p-6 grid grid-cols-12 gap-6">
           {/* Left Sidebar: Instruments */}
-          <section className="col-span-12 lg:col-span-3 xl:col-span-2 bg-slate-900/40 border border-slate-800 rounded-xl p-4 flex flex-col space-y-4">
+          <section className="col-span-12 lg:col-span-3 xl:col-span-2 card p-4 flex flex-col space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-indigo-400" />
@@ -373,7 +269,11 @@ export default function App() {
 
             <div className="space-y-2">
               {instrumentsQuery.isLoading ? (
-                <div className="text-xs text-slate-500">Завантаження активів...</div>
+                <>
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </>
               ) : instrumentsQuery.isError ? (
                 <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 space-y-2">
                   <div className="flex items-start gap-2">
@@ -396,21 +296,20 @@ export default function App() {
                     key={inst.id}
                     onClick={() => {
                       setSelectedSymbol(inst.symbol);
-                      setRefreshFeedback(null);
                     }}
-                    className={`w-full flex items-center justify-between p-3 rounded-lg text-left transition-all ${
+                    className={`w-full flex items-center justify-between gap-2 p-3 rounded-lg text-left transition-all ${
                       selectedSymbol === inst.symbol
-                        ? "bg-indigo-600/20 border border-indigo-500/50 text-white"
+                        ? "bg-indigo-600/20 border border-indigo-500/50 text-slate-50"
                         : "bg-slate-800/40 hover:bg-slate-800/70 border border-transparent text-slate-400"
                     }`}
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-semibold text-sm text-slate-200">{inst.symbol}</div>
-                      <div className="text-xs text-slate-500 truncate max-w-[120px]">
+                      <div className="text-xs text-slate-500 truncate">
                         {inst.name}
                       </div>
                     </div>
-                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                    <span className="shrink-0 text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
                       {inst.asset_class}
                     </span>
                   </button>
@@ -441,16 +340,20 @@ export default function App() {
           </section>
 
           {/* Center: Live Chart Workspace */}
-          <section className="col-span-12 lg:col-span-9 xl:col-span-7 bg-slate-900/40 border border-slate-800 rounded-xl p-5 flex flex-col space-y-4">
+          <section className="col-span-12 lg:col-span-9 xl:col-span-7 card p-5 flex flex-col space-y-4">
             {/* Quote Header + Controls */}
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
               <div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-2xl font-bold text-white">{selectedSymbol}</span>
+                  <span className="text-2xl font-bold text-slate-50">{selectedSymbol}</span>
                   {quote ? (
                     <>
                       <span className="text-xl font-mono font-semibold text-slate-100">
-                        {formatCurrency(quote.price, "USD", "en-US")}
+                        <AnimatedNumber
+                          key={quote.symbol}
+                          value={quote.price}
+                          format={(v) => formatCurrency(v, "USD", "en-US")}
+                        />
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded border ${
@@ -478,7 +381,7 @@ export default function App() {
                       )}
                     </>
                   ) : quoteQuery.isLoading ? (
-                    <span className="text-sm text-slate-500">Завантаження котирування...</span>
+                    <Skeleton className="h-7 w-40" />
                   ) : null}
                 </div>
 
@@ -508,7 +411,6 @@ export default function App() {
                       key={tf}
                       onClick={() => {
                         setTimeframe(tf);
-                        setRefreshFeedback(null);
                       }}
                       className={`text-xs px-3 py-1 rounded transition-colors ${
                         timeframe === tf
@@ -575,17 +477,6 @@ export default function App() {
                 </button>
               </div>
 
-              {refreshFeedback && (
-                <span
-                  className={`text-[11px] px-2.5 py-1 rounded border ${
-                    refreshMutation.isError
-                      ? "text-rose-300 bg-rose-500/10 border-rose-500/30"
-                      : "text-indigo-300 bg-indigo-500/10 border-indigo-500/30"
-                  }`}
-                >
-                  {refreshFeedback}
-                </span>
-              )}
             </div>
 
             {/* Lightweight Charts v5 Live Multi-Pane Chart */}
@@ -601,7 +492,7 @@ export default function App() {
 
             {/* Live Indicator Readout Strip */}
             {latestIndicator && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="grid grid-cols-2 2xl:grid-cols-4 gap-2 text-xs">
                 <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
                   <div className="text-slate-500">EMA 20 / 50</div>
                   <div className="font-mono text-slate-200 mt-0.5">
@@ -640,7 +531,7 @@ export default function App() {
             />
 
             {/* Causal 3-state HMM Regime Card */}
-            <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div className="card p-4 space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-sky-400" />
@@ -699,11 +590,11 @@ export default function App() {
               ) : regimeQuery.isError ? (
                 <div className="text-xs text-slate-500">Режим ринку недоступний (офлайн API).</div>
               ) : (
-                <div className="text-xs text-slate-500">Завантаження режиму...</div>
+                <Skeleton className="h-24 w-full" />
               )}
             </div>
 
-            <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-4">
+            <div className="card p-4 space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <h2 className="text-sm font-semibold text-slate-300 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-indigo-400" />
@@ -755,11 +646,7 @@ export default function App() {
         </main>
       )}
 
-      {/* Footer */}
-      <footer className="px-6 py-3 border-t border-slate-800/80 bg-slate-900/30 text-xs text-slate-500 flex justify-between items-center">
-        <span>Курсова робота → Дипломний проєкт · Спеціальність 122 «Комп&apos;ютерні науки»</span>
-        <span>Lightweight Charts v5 · LightGBM + Purged Walk-Forward</span>
-      </footer>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { chartTheme } from "@/lib/chartTheme";
+import { useTheme } from "@/stores/theme";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, type components } from "@finsight/api-client";
 import { apiClient } from "@/lib/api";
@@ -47,6 +49,7 @@ function downloadTradesCsv(
 
 function EquityCurveChart({ items }: { items: EquityPoint[] }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const theme = useTheme((st) => st.theme);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -54,19 +57,20 @@ function EquityCurveChart({ items }: { items: EquityPoint[] }) {
       return;
     }
 
+    const colors = chartTheme();
     const chart = createChart(el, {
       width: el.clientWidth,
       height: 300,
       layout: {
-        background: { type: ColorType.Solid, color: "#020617" },
-        textColor: "#94a3b8",
+        background: { type: ColorType.Solid, color: colors.background },
+        textColor: colors.text,
       },
       grid: {
-        vertLines: { color: "rgba(30, 41, 59, 0.45)" },
-        horzLines: { color: "rgba(30, 41, 59, 0.45)" },
+        vertLines: { color: colors.grid },
+        horzLines: { color: colors.grid },
       },
-      rightPriceScale: { borderColor: "#1e293b" },
-      timeScale: { borderColor: "#1e293b", timeVisible: true },
+      rightPriceScale: { borderColor: colors.border },
+      timeScale: { borderColor: colors.border, timeVisible: true },
     });
 
     const stratSeries = chart.addSeries(LineSeries, {
@@ -108,7 +112,7 @@ function EquityCurveChart({ items }: { items: EquityPoint[] }) {
       observer.disconnect();
       chart.remove();
     };
-  }, [items]);
+  }, [items, theme]);
 
   if (items.length === 0) {
     return (
@@ -302,7 +306,7 @@ export function BacktestLab() {
     <div className="flex-1 p-6 grid grid-cols-12 gap-6">
       {/* Left: Backtest Launch Form & Run History */}
       <section className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-5">
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="card p-4 space-y-3">
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-2">
             <Play className="w-4 h-4 text-indigo-400" />
             Новий бектест (label_barriers)
@@ -442,7 +446,7 @@ export function BacktestLab() {
         </div>
 
         {/* Backtest History */}
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="card p-4 space-y-3">
           <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
             Історія запусків ({backtestsQuery.data?.length ?? 0})
           </h3>
@@ -453,7 +457,7 @@ export function BacktestLab() {
                 onClick={() => setSelectedBtId(bt.id)}
                 className={`w-full text-left p-2.5 rounded-lg border text-xs transition-colors ${
                   activeBtId === bt.id
-                    ? "bg-indigo-600/20 border-indigo-500/50 text-white"
+                    ? "bg-indigo-600/20 border-indigo-500/50 text-slate-50"
                     : "bg-slate-950/50 border-slate-800 text-slate-400 hover:text-slate-200"
                 }`}
               >
@@ -477,10 +481,10 @@ export function BacktestLab() {
 
       {/* Right: Equity Curve, Metrics vs Baselines, Folds, Trades, Models */}
       <section className="col-span-12 lg:col-span-8 xl:col-span-9 space-y-5">
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-base font-bold text-slate-50 flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-emerald-400" />
                 {detailQuery.data?.name ?? "Крива капіталу та метрики"}
               </h2>
@@ -621,7 +625,7 @@ export function BacktestLab() {
         </div>
 
         {/* Registered Models Table */}
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="card p-5 space-y-3">
           <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Cpu className="w-4 h-4 text-indigo-400" />
             Реєстр моделей (`model_versions`)
@@ -681,7 +685,7 @@ export function BacktestLab() {
 
         {/* Walk-Forward Folds & Recent Trades */}
         {(foldsQuery.data?.length ?? 0) > 0 && (
-          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="card p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
               <Activity className="w-4 h-4 text-sky-400" />
               Фолди Purged Walk-Forward ({foldsQuery.data?.length ?? 0})
@@ -731,7 +735,7 @@ export function BacktestLab() {
         )}
 
         {(tradesQuery.data?.items?.length ?? 0) > 0 && (
-          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="card p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-200">
                 Останні угоди ({tradesQuery.data?.total ?? 0} всього)

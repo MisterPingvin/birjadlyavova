@@ -53,13 +53,13 @@ function corrCellStyle(val: number): { backgroundColor: string; color: string } 
     const alpha = 0.14 + abs * 0.55;
     return {
       backgroundColor: `rgba(16, 185, 129, ${alpha.toFixed(2)})`,
-      color: abs > 0.55 ? "#ecfdf5" : "#a7f3d0",
+      color: "rgb(var(--slate-50))",
     };
   }
   const alpha = 0.14 + abs * 0.55;
   return {
     backgroundColor: `rgba(244, 63, 94, ${alpha.toFixed(2)})`,
-    color: abs > 0.55 ? "#fff1f2" : "#fecdd3",
+    color: "rgb(var(--slate-50))",
   };
 }
 
@@ -300,7 +300,7 @@ export function PortfolioRiskLab() {
     <div className="flex-1 p-6 grid grid-cols-12 gap-6">
       {/* Left Column: Portfolio List + Add Transaction */}
       <section className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-5">
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="card p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
               <Briefcase className="w-4 h-4 text-indigo-400" />
@@ -363,7 +363,7 @@ export function PortfolioRiskLab() {
                     }}
                     className={`w-full text-left p-3 rounded-lg border text-xs transition-colors ${
                       activePortId === p.id
-                        ? "bg-indigo-600/20 border-indigo-500/50 text-white"
+                        ? "bg-indigo-600/20 border-indigo-500/50 text-slate-50"
                         : "bg-slate-950/50 border-slate-800 text-slate-400 hover:text-slate-200"
                     }`}
                   >
@@ -423,7 +423,7 @@ export function PortfolioRiskLab() {
 
         {/* Record New Transaction */}
         {activePortId && (
-          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div className="card p-4 space-y-3">
             <h3 className="text-xs font-semibold text-slate-200 uppercase tracking-wider border-b border-slate-800 pb-2">
               Додати угоду
             </h3>
@@ -512,12 +512,12 @@ export function PortfolioRiskLab() {
       {/* Right Column: Risk Metrics, Correlation Heatmap, Positions, Transactions */}
       <section className="col-span-12 lg:col-span-8 xl:col-span-9 space-y-5">
         {/* Top Risk Metrics Panel */}
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-3">
               <ShieldCheck className="w-5 h-5 text-indigo-400" />
               <div>
-                <h2 className="text-base font-bold text-white">Оцінка ризиків портфеля</h2>
+                <h2 className="text-base font-bold text-slate-50">Оцінка ризиків портфеля</h2>
                 <p className="text-xs text-slate-400">
                   Historical VaR/CVaR (95%) · Метод: {risk?.method ?? "historical_1d_90d"} ·{" "}
                   {risk?.observations ?? 0} дн. спостережень
@@ -548,7 +548,7 @@ export function PortfolioRiskLab() {
           <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 text-xs">
             <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800">
               <div className="text-slate-500">Вартість (NAV)</div>
-              <div className="font-mono font-bold text-sm text-white mt-1">
+              <div className="font-mono font-bold text-sm text-slate-50 mt-1">
                 {valSummary
                   ? formatCurrency(valSummary.total_market_value, displayCurrency, "en-US")
                   : "—"}
@@ -604,7 +604,7 @@ export function PortfolioRiskLab() {
         {/* Correlation Matrix + Asset Weights Row */}
         <div className="grid grid-cols-12 gap-5">
           {/* Correlation Matrix Heatmap */}
-          <div className="col-span-12 xl:col-span-7 bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="col-span-12 xl:col-span-7 card p-5 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2">
               <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
                 <Grid3X3 className="w-4 h-4 text-emerald-400" />
@@ -660,7 +660,7 @@ export function PortfolioRiskLab() {
           </div>
 
           {/* Portfolio Allocation Weights */}
-          <div className="col-span-12 xl:col-span-5 bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="col-span-12 xl:col-span-5 card p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-2">
               <Activity className="w-4 h-4 text-indigo-400" />
               Алокація портфеля
@@ -698,7 +698,7 @@ export function PortfolioRiskLab() {
 
         {/* PnL Breakdown by Instrument / Asset Class */}
         {pnlQuery.data && (pnlQuery.data.breakdown?.length ?? 0) > 0 && (
-          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="card p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
               <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
                 <PieChart className="w-4 h-4 text-sky-400" />
@@ -755,7 +755,7 @@ export function PortfolioRiskLab() {
         )}
 
         {/* Positions Table */}
-        <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+        <div className="card p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-200">
               Відкриті позиції ({positions.length})
@@ -834,7 +834,7 @@ export function PortfolioRiskLab() {
 
         {/* Transaction Ledger */}
         {txs.length > 0 && (
-          <div className="bg-slate-900/40 border border-slate-800 rounded-xl p-5 space-y-3">
+          <div className="card p-5 space-y-3">
             <h3 className="text-sm font-semibold text-slate-200">
               Журнал угод ({txs.length})
             </h3>
