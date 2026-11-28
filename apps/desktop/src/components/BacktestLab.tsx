@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs } from "@/components/ui/Tabs";
 import { chartTheme } from "@/lib/chartTheme";
 import { useTheme } from "@/stores/theme";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -304,6 +306,10 @@ export function BacktestLab() {
 
   return (
     <div className="flex-1 p-6 grid grid-cols-12 gap-6">
+      <PageHeader
+        title="Backtest Lab"
+        subtitle="Перевірка стратегії на історичних даних порівняно з базовими стратегіями"
+      />
       {/* Left: Backtest Launch Form & Run History */}
       <section className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-5">
         <div className="card p-4 space-y-3">
@@ -624,174 +630,206 @@ export function BacktestLab() {
           )}
         </div>
 
-        {/* Registered Models Table */}
-        <div className="card p-5 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-indigo-400" />
-            Реєстр моделей (`model_versions`)
-          </h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
-                  <th className="py-2 pr-3">Модель</th>
-                  <th className="py-2 px-2">Актив</th>
-                  <th className="py-2 px-2">Статус</th>
-                  <th className="py-2 px-2 text-right">Macro-F1</th>
-                  <th className="py-2 px-2 text-right">ECE-10</th>
-                  <th className="py-2 pl-2 text-right">Train End</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {(modelsQuery.data ?? []).map((mv) => {
-                  const mObj = mv.metrics as Record<string, Record<string, Record<string, Record<string, number>>>>;
-                  const oosLgbm = mObj?.oos_classification?.models?.lgbm_calibrated;
-                  return (
-                    <tr key={mv.id} className="text-slate-300">
-                      <td className="py-2 pr-3 font-mono">
-                        {mv.name} v{mv.semver}
-                      </td>
-                      <td className="py-2 px-2 font-mono">
-                        {mv.symbol ?? "—"} {mv.timeframe ?? ""}
-                      </td>
-                      <td className="py-2 px-2">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
-                            mv.status === "production"
-                              ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                              : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-                          }`}
-                        >
-                          {mv.status === "production" && <CheckCircle2 className="w-3 h-3" />}
-                          {mv.status}
-                        </span>
-                      </td>
-                      <td className="py-2 px-2 text-right font-mono">
-                        {typeof oosLgbm?.macro_f1 === "number" ? oosLgbm.macro_f1.toFixed(4) : "—"}
-                      </td>
-                      <td className="py-2 px-2 text-right font-mono">
-                        {typeof oosLgbm?.ece_10 === "number" ? oosLgbm.ece_10.toFixed(4) : "—"}
-                      </td>
-                      <td className="py-2 pl-2 text-right font-mono text-slate-400">
-                        {formatDateTime(mv.train_data_end)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Walk-Forward Folds & Recent Trades */}
-        {(foldsQuery.data?.length ?? 0) > 0 && (
-          <div className="card p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-sky-400" />
-              Фолди Purged Walk-Forward ({foldsQuery.data?.length ?? 0})
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse font-mono">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-sans">
-                    <th className="py-1.5 pr-2">Fold</th>
-                    <th className="py-1.5 px-2">Test період</th>
-                    <th className="py-1.5 px-2 text-right">Return</th>
-                    <th className="py-1.5 px-2 text-right">Sharpe</th>
-                    <th className="py-1.5 px-2 text-right">WinRate</th>
-                    <th className="py-1.5 pl-2 text-right">Trades</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {(foldsQuery.data ?? []).map((f) => {
-                    const fm = f.metrics as Record<string, number>;
-                    return (
-                      <tr key={f.fold_no} className="text-slate-300">
-                        <td className="py-1.5 pr-2">#{f.fold_no}</td>
-                        <td className="py-1.5 px-2 text-slate-400">
-                          {f.test_start.slice(0, 10)} → {f.test_end.slice(0, 10)}
-                        </td>
-                        <td className="py-1.5 px-2 text-right">
-                          {typeof fm.total_return === "number"
-                            ? `${(fm.total_return * 100).toFixed(2)}%`
-                            : "—"}
-                        </td>
-                        <td className="py-1.5 px-2 text-right">
-                          {typeof fm.sharpe === "number" ? fm.sharpe.toFixed(2) : "—"}
-                        </td>
-                        <td className="py-1.5 px-2 text-right">
-                          {typeof fm.win_rate === "number"
-                            ? `${(fm.win_rate * 100).toFixed(1)}%`
-                            : "—"}
-                        </td>
-                        <td className="py-1.5 pl-2 text-right">{fm.trades_count ?? 0}</td>
+        <Tabs
+          items={[
+            {
+              key: "folds",
+              label: "Фолди",
+              empty: (foldsQuery.data?.length ?? 0) === 0,
+              emptyText: "Для цього запуску немає фолдів.",
+              content: (
+                <>
+            {/* Walk-Forward Folds & Recent Trades */}
+            {(foldsQuery.data?.length ?? 0) > 0 && (
+              <div className="card p-5 space-y-3">
+                <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-sky-400" />
+                  Фолди Purged Walk-Forward ({foldsQuery.data?.length ?? 0})
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse font-mono">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-slate-400 font-sans">
+                        <th className="py-1.5 pr-2">Fold</th>
+                        <th className="py-1.5 px-2">Test період</th>
+                        <th className="py-1.5 px-2 text-right">Return</th>
+                        <th className="py-1.5 px-2 text-right">Sharpe</th>
+                        <th className="py-1.5 px-2 text-right">WinRate</th>
+                        <th className="py-1.5 pl-2 text-right">Trades</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {(tradesQuery.data?.items?.length ?? 0) > 0 && (
-          <div className="card p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-200">
-                Останні угоди ({tradesQuery.data?.total ?? 0} всього)
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {(foldsQuery.data ?? []).map((f) => {
+                        const fm = f.metrics as Record<string, number>;
+                        return (
+                          <tr key={f.fold_no} className="text-slate-300">
+                            <td className="py-1.5 pr-2">#{f.fold_no}</td>
+                            <td className="py-1.5 px-2 text-slate-400">
+                              {f.test_start.slice(0, 10)} → {f.test_end.slice(0, 10)}
+                            </td>
+                            <td className="py-1.5 px-2 text-right">
+                              {typeof fm.total_return === "number"
+                                ? `${(fm.total_return * 100).toFixed(2)}%`
+                                : "—"}
+                            </td>
+                            <td className="py-1.5 px-2 text-right">
+                              {typeof fm.sharpe === "number" ? fm.sharpe.toFixed(2) : "—"}
+                            </td>
+                            <td className="py-1.5 px-2 text-right">
+                              {typeof fm.win_rate === "number"
+                                ? `${(fm.win_rate * 100).toFixed(1)}%`
+                                : "—"}
+                            </td>
+                            <td className="py-1.5 pl-2 text-right">{fm.trades_count ?? 0}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+                </>
+              ),
+            },
+            {
+              key: "trades",
+              label: "Угоди",
+              empty: (tradesQuery.data?.items?.length ?? 0) === 0,
+              emptyText: "Для цього запуску немає угод.",
+              content: (
+                <>
+            {(tradesQuery.data?.items?.length ?? 0) > 0 && (
+              <div className="card p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-slate-200">
+                    Останні угоди ({tradesQuery.data?.total ?? 0} всього)
+                  </h3>
+                  <button
+                    onClick={() =>
+                      downloadTradesCsv(
+                        detailQuery.data?.name ?? "backtest",
+                        tradesQuery.data?.items ?? []
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    CSV
+                  </button>
+                </div>
+                <div className="overflow-x-auto max-h-[260px]">
+                  <table className="w-full text-xs text-left border-collapse font-mono">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-slate-400 font-sans">
+                        <th className="py-1.5 pr-2">#</th>
+                        <th className="py-1.5 px-2">Side</th>
+                        <th className="py-1.5 px-2">Entry</th>
+                        <th className="py-1.5 px-2">Exit</th>
+                        <th className="py-1.5 px-2">Reason</th>
+                        <th className="py-1.5 pl-2 text-right">Net PnL</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {(tradesQuery.data?.items ?? []).map((t) => (
+                        <tr key={t.seq} className="text-slate-300">
+                          <td className="py-1.5 pr-2">{t.seq}</td>
+                          <td className="py-1.5 px-2">{t.side}</td>
+                          <td className="py-1.5 px-2">
+                            {t.entry_at.slice(0, 16).replace("T", " ")} @ {t.entry_price.toFixed(2)}
+                          </td>
+                          <td className="py-1.5 px-2">
+                            {t.exit_at.slice(0, 16).replace("T", " ")} @ {t.exit_price.toFixed(2)}
+                          </td>
+                          <td className="py-1.5 px-2">{t.exit_reason}</td>
+                          <td
+                            className={`py-1.5 pl-2 text-right ${
+                              t.pnl >= 0 ? "text-emerald-400" : "text-rose-400"
+                            }`}
+                          >
+                            {t.pnl >= 0 ? "+" : ""}
+                            {t.pnl.toFixed(2)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+                </>
+              ),
+            },
+            {
+              key: "models",
+              label: "Моделі",
+              empty: false,
+              emptyText: "",
+              content: (
+                <>
+            {/* Registered Models Table */}
+            <div className="card p-5 space-y-3">
+              <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                <Cpu className="w-4 h-4 text-indigo-400" />
+                Реєстр моделей (`model_versions`)
               </h3>
-              <button
-                onClick={() =>
-                  downloadTradesCsv(
-                    detailQuery.data?.name ?? "backtest",
-                    tradesQuery.data?.items ?? []
-                  )
-                }
-                className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
-              >
-                <Download className="w-3.5 h-3.5" />
-                CSV
-              </button>
-            </div>
-            <div className="overflow-x-auto max-h-[260px]">
-              <table className="w-full text-xs text-left border-collapse font-mono">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-sans">
-                    <th className="py-1.5 pr-2">#</th>
-                    <th className="py-1.5 px-2">Side</th>
-                    <th className="py-1.5 px-2">Entry</th>
-                    <th className="py-1.5 px-2">Exit</th>
-                    <th className="py-1.5 px-2">Reason</th>
-                    <th className="py-1.5 pl-2 text-right">Net PnL</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {(tradesQuery.data?.items ?? []).map((t) => (
-                    <tr key={t.seq} className="text-slate-300">
-                      <td className="py-1.5 pr-2">{t.seq}</td>
-                      <td className="py-1.5 px-2">{t.side}</td>
-                      <td className="py-1.5 px-2">
-                        {t.entry_at.slice(0, 16).replace("T", " ")} @ {t.entry_price.toFixed(2)}
-                      </td>
-                      <td className="py-1.5 px-2">
-                        {t.exit_at.slice(0, 16).replace("T", " ")} @ {t.exit_price.toFixed(2)}
-                      </td>
-                      <td className="py-1.5 px-2">{t.exit_reason}</td>
-                      <td
-                        className={`py-1.5 pl-2 text-right ${
-                          t.pnl >= 0 ? "text-emerald-400" : "text-rose-400"
-                        }`}
-                      >
-                        {t.pnl >= 0 ? "+" : ""}
-                        {t.pnl.toFixed(2)}
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400">
+                      <th className="py-2 pr-3">Модель</th>
+                      <th className="py-2 px-2">Актив</th>
+                      <th className="py-2 px-2">Статус</th>
+                      <th className="py-2 px-2 text-right">Macro-F1</th>
+                      <th className="py-2 px-2 text-right">ECE-10</th>
+                      <th className="py-2 pl-2 text-right">Train End</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {(modelsQuery.data ?? []).map((mv) => {
+                      const mObj = mv.metrics as Record<string, Record<string, Record<string, Record<string, number>>>>;
+                      const oosLgbm = mObj?.oos_classification?.models?.lgbm_calibrated;
+                      return (
+                        <tr key={mv.id} className="text-slate-300">
+                          <td className="py-2 pr-3 font-mono">
+                            {mv.name} v{mv.semver}
+                          </td>
+                          <td className="py-2 px-2 font-mono">
+                            {mv.symbol ?? "—"} {mv.timeframe ?? ""}
+                          </td>
+                          <td className="py-2 px-2">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                mv.status === "production"
+                                  ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                                  : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                              }`}
+                            >
+                              {mv.status === "production" && <CheckCircle2 className="w-3 h-3" />}
+                              {mv.status}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono">
+                            {typeof oosLgbm?.macro_f1 === "number" ? oosLgbm.macro_f1.toFixed(4) : "—"}
+                          </td>
+                          <td className="py-2 px-2 text-right font-mono">
+                            {typeof oosLgbm?.ece_10 === "number" ? oosLgbm.ece_10.toFixed(4) : "—"}
+                          </td>
+                          <td className="py-2 pl-2 text-right font-mono text-slate-400">
+                            {formatDateTime(mv.train_data_end)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+                </>
+              ),
+            },
+          ]}
+        />
       </section>
     </div>
   );

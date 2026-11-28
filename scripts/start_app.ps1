@@ -22,7 +22,8 @@ Write-Host "   Кросплатформна інтелектуальна фін�
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host ""
 
-Set-Location "D:\fin_tech"
+$Root = Split-Path -Parent $PSScriptRoot
+Set-Location $Root
 
 # 1. Ensure TimescaleDB + Redis containers are running (if Docker is active)
 Write-Host "[1/4] Перевірка Docker (TimescaleDB + Redis)..." -ForegroundColor Green
@@ -43,9 +44,9 @@ Stop-PortProcess 5173
 
 # 3. Start Backend API Server
 Write-Host "[2/4] Запуск FastAPI бекенду (порт 8000)..." -ForegroundColor Green
-$apiProcess = Start-Process -FilePath "py" `
-    -ArgumentList "-3 -m uv run uvicorn --app-dir services/api app.main:app --host 127.0.0.1 --port 8000" `
-    -WorkingDirectory "D:\fin_tech" `
+$apiProcess = Start-Process -FilePath "uv" `
+    -ArgumentList "run uvicorn --app-dir services/api app.main:app --host 127.0.0.1 --port 8000" `
+    -WorkingDirectory $Root `
     -WindowStyle Hidden `
     -PassThru
 
@@ -53,7 +54,7 @@ $apiProcess = Start-Process -FilePath "py" `
 Write-Host "[3/4] Запуск десктопного веб-клієнту (порт 5173)..." -ForegroundColor Green
 $webProcess = Start-Process -FilePath "cmd.exe" `
     -ArgumentList "/c pnpm --filter desktop dev" `
-    -WorkingDirectory "D:\fin_tech" `
+    -WorkingDirectory $Root `
     -WindowStyle Hidden `
     -PassThru
 

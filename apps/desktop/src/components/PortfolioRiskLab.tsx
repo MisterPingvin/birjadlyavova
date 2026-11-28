@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Tabs } from "@/components/ui/Tabs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, type components } from "@finsight/api-client";
 import { apiClient } from "@/lib/api";
@@ -298,6 +300,10 @@ export function PortfolioRiskLab() {
 
   return (
     <div className="flex-1 p-6 grid grid-cols-12 gap-6">
+      <PageHeader
+        title="Портфель і ризик"
+        subtitle="Позиції, дохідність і ризик обраного портфеля"
+      />
       {/* Left Column: Portfolio List + Add Transaction */}
       <section className="col-span-12 lg:col-span-4 xl:col-span-3 space-y-5">
         <div className="card p-4 space-y-3">
@@ -601,295 +607,327 @@ export function PortfolioRiskLab() {
           </div>
         </div>
 
-        {/* Correlation Matrix + Asset Weights Row */}
-        <div className="grid grid-cols-12 gap-5">
-          {/* Correlation Matrix Heatmap */}
-          <div className="col-span-12 xl:col-span-7 card p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-                <Grid3X3 className="w-4 h-4 text-emerald-400" />
-                Матриця кореляцій ({corr?.window ?? corrWindow}, {corr?.timeframe ?? "1d"})
-              </h3>
-              <span className="text-[11px] font-mono text-slate-400">
-                n = {corr?.observations ?? 0} спільних днів
-              </span>
-            </div>
+        <Tabs
+          items={[
+            {
+              key: "analytics",
+              label: "Аналітика",
+              empty: false,
+              emptyText: "",
+              content: (
+                <>
+            {/* Correlation Matrix + Asset Weights Row */}
+            <div className="grid grid-cols-12 gap-5">
+              {/* Correlation Matrix Heatmap */}
+              <div className="col-span-12 xl:col-span-7 card p-5 space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                    <Grid3X3 className="w-4 h-4 text-emerald-400" />
+                    Матриця кореляцій ({corr?.window ?? corrWindow}, {corr?.timeframe ?? "1d"})
+                  </h3>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    n = {corr?.observations ?? 0} спільних днів
+                  </span>
+                </div>
 
-            {corr && corr.symbols.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-center border-separate border-spacing-1">
-                  <thead>
-                    <tr>
-                      <th className="p-2 text-left text-slate-500 font-normal">Актив</th>
-                      {corr.symbols.map((sym) => (
-                        <th key={sym} className="p-2 font-mono text-slate-300">
-                          {sym}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {corr.symbols.map((rowSym, rIdx) => (
-                      <tr key={rowSym}>
-                        <td className="p-2 text-left font-mono font-semibold text-slate-300">
-                          {rowSym}
-                        </td>
-                        {corr.symbols.map((colSym, cIdx) => {
-                          const val = corr.matrix[rIdx]?.[cIdx] ?? 0;
-                          return (
-                            <td
-                              key={colSym}
-                              style={corrCellStyle(val)}
-                              className="p-2.5 rounded font-mono font-semibold border border-slate-800/70"
-                              title={`Corr(${rowSym}, ${colSym}) = ${val.toFixed(3)}`}
-                            >
-                              {val.toFixed(2)}
+                {corr && corr.symbols.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-center border-separate border-spacing-1">
+                      <thead>
+                        <tr>
+                          <th className="p-2 text-left text-slate-500 font-normal">Актив</th>
+                          {corr.symbols.map((sym) => (
+                            <th key={sym} className="p-2 font-mono text-slate-300">
+                              {sym}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {corr.symbols.map((rowSym, rIdx) => (
+                          <tr key={rowSym}>
+                            <td className="p-2 text-left font-mono font-semibold text-slate-300">
+                              {rowSym}
                             </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="text-xs text-slate-500 py-8 text-center">
-                Недостатньо денних даних для матриці кореляцій.
-              </div>
-            )}
-          </div>
-
-          {/* Portfolio Allocation Weights */}
-          <div className="col-span-12 xl:col-span-5 card p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-2">
-              <Activity className="w-4 h-4 text-indigo-400" />
-              Алокація портфеля
-            </h3>
-            {positions.length === 0 ? (
-              <div className="text-xs text-slate-500 py-8 text-center">
-                Немає відкритих позицій.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {positions.map((pos) => {
-                  const pct = pos.weight * 100;
-                  return (
-                    <div key={pos.instrument_id} className="space-y-1 text-xs">
-                      <div className="flex justify-between font-mono">
-                        <span className="text-slate-200 font-semibold">{pos.symbol}</span>
-                        <span className="text-slate-300">
-                          {pct.toFixed(1)}% ·{" "}
-                          {formatCurrency(pos.market_value, displayCurrency, "en-US")}
-                        </span>
-                      </div>
-                      <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-indigo-500 rounded-full"
-                          style={{ width: `${Math.min(100, Math.max(2, pct))}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* PnL Breakdown by Instrument / Asset Class */}
-        {pnlQuery.data && (pnlQuery.data.breakdown?.length ?? 0) > 0 && (
-          <div className="card p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-              <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-                <PieChart className="w-4 h-4 text-sky-400" />
-                Деталізація PnL та комісій (Realized:{" "}
-                <span className="font-mono">
-                  {formatCurrency(pnlQuery.data.realized_pnl, displayCurrency, "en-US")}
-                </span>{" "}
-                · Fees:{" "}
-                <span className="font-mono">
-                  {formatCurrency(pnlQuery.data.total_fees, displayCurrency, "en-US")}
-                </span>
-                )
-              </h3>
-              <div className="flex bg-slate-800/80 p-0.5 rounded border border-slate-700 text-[11px]">
-                {(["instrument", "asset_class"] as const).map((grp) => (
-                  <button
-                    key={grp}
-                    onClick={() => setPnlGroupBy(grp)}
-                    className={`px-2 py-0.5 rounded ${
-                      pnlGroupBy === grp
-                        ? "bg-indigo-600 text-white font-medium"
-                        : "text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    {grp === "instrument" ? "За активом" : "За класом"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              {pnlQuery.data.breakdown.map((b) => {
-                const pos = b.unrealized_pnl >= 0;
-                return (
-                  <div
-                    key={b.key}
-                    className="p-3 rounded-lg bg-slate-950/60 border border-slate-800 space-y-1 font-mono"
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-slate-200 uppercase">{b.key}</span>
-                      <span className={pos ? "text-emerald-400" : "text-rose-400"}>
-                        {pos ? "+" : ""}
-                        {formatCurrency(b.unrealized_pnl, displayCurrency, "en-US")}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-[11px] text-slate-400">
-                      <span>NAV: {formatCurrency(b.market_value, displayCurrency, "en-US")}</span>
-                      <span>Realized: {formatCurrency(b.realized_pnl, displayCurrency, "en-US")}</span>
-                    </div>
+                            {corr.symbols.map((colSym, cIdx) => {
+                              const val = corr.matrix[rIdx]?.[cIdx] ?? 0;
+                              return (
+                                <td
+                                  key={colSym}
+                                  style={corrCellStyle(val)}
+                                  className="p-2.5 rounded font-mono font-semibold border border-slate-800/70"
+                                  title={`Corr(${rowSym}, ${colSym}) = ${val.toFixed(3)}`}
+                                >
+                                  {val.toFixed(2)}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+                ) : (
+                  <div className="text-xs text-slate-500 py-8 text-center">
+                    Недостатньо денних даних для матриці кореляцій.
+                  </div>
+                )}
+              </div>
 
-        {/* Positions Table */}
-        <div className="card p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-200">
-              Відкриті позиції ({positions.length})
-            </h3>
-            {positions.length > 0 && (
-              <button
-                onClick={() =>
-                  downloadPositionsCsv(activePortfolio?.name ?? "portfolio", positions)
-                }
-                className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
-              >
-                <Download className="w-3.5 h-3.5" />
-                CSV
-              </button>
-            )}
-          </div>
-          {positions.length === 0 ? (
-            <div className="text-xs text-slate-500 py-4">Додайте першу BUY-угоду ліворуч.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse font-mono">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-sans">
-                    <th className="py-2 pr-3">Актив</th>
-                    <th className="py-2 px-2">Клас</th>
-                    <th className="py-2 px-2 text-right">К-сть</th>
-                    <th className="py-2 px-2 text-right">Сер. вхід</th>
-                    <th className="py-2 px-2 text-right">Поточна</th>
-                    <th className="py-2 px-2 text-right">Вартість</th>
-                    <th className="py-2 pl-2 text-right">Unrealized PnL</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {positions.map((pos) => {
-                    const up = pos.unrealized_pnl >= 0;
-                    return (
-                      <tr key={pos.instrument_id} className="text-slate-200">
-                        <td className="py-2 pr-3 font-semibold">{pos.symbol}</td>
-                        <td className="py-2 px-2 font-sans uppercase text-[10px] text-slate-400">
-                          {pos.asset_class}
-                        </td>
-                        <td className="py-2 px-2 text-right">{pos.quantity}</td>
-                        <td className="py-2 px-2 text-right">
-                          {formatCurrency(pos.avg_price, displayCurrency, "en-US")}
-                        </td>
-                        <td className="py-2 px-2 text-right">
-                          {formatCurrency(pos.current_price, displayCurrency, "en-US")}
-                        </td>
-                        <td className="py-2 px-2 text-right">
-                          {formatCurrency(pos.market_value, displayCurrency, "en-US")}
-                        </td>
-                        <td
-                          className={`py-2 pl-2 text-right font-semibold ${
-                            up ? "text-emerald-400" : "text-rose-400"
-                          }`}
-                        >
-                          <span className="inline-flex items-center gap-1">
-                            {up ? (
-                              <TrendingUp className="w-3 h-3" />
-                            ) : (
-                              <TrendingDown className="w-3 h-3" />
-                            )}
-                            {up ? "+" : ""}
-                            {formatCurrency(pos.unrealized_pnl, displayCurrency, "en-US")} (
-                            {(pos.unrealized_pnl_pct * 100).toFixed(2)}%)
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              {/* Portfolio Allocation Weights */}
+              <div className="col-span-12 xl:col-span-5 card p-5 space-y-3">
+                <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-2">
+                  <Activity className="w-4 h-4 text-indigo-400" />
+                  Алокація портфеля
+                </h3>
+                {positions.length === 0 ? (
+                  <div className="text-xs text-slate-500 py-8 text-center">
+                    Немає відкритих позицій.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {positions.map((pos) => {
+                      const pct = pos.weight * 100;
+                      return (
+                        <div key={pos.instrument_id} className="space-y-1 text-xs">
+                          <div className="flex justify-between font-mono">
+                            <span className="text-slate-200 font-semibold">{pos.symbol}</span>
+                            <span className="text-slate-300">
+                              {pct.toFixed(1)}% ·{" "}
+                              {formatCurrency(pos.market_value, displayCurrency, "en-US")}
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-indigo-500 rounded-full"
+                              style={{ width: `${Math.min(100, Math.max(2, pct))}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-        </div>
 
-        {/* Transaction Ledger */}
-        {txs.length > 0 && (
-          <div className="card p-5 space-y-3">
-            <h3 className="text-sm font-semibold text-slate-200">
-              Журнал угод ({txs.length})
-            </h3>
-            <div className="overflow-x-auto max-h-[240px]">
-              <table className="w-full text-xs text-left border-collapse font-mono">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 font-sans">
-                    <th className="py-1.5 pr-2">Дата</th>
-                    <th className="py-1.5 px-2">Актив</th>
-                    <th className="py-1.5 px-2">Side</th>
-                    <th className="py-1.5 px-2 text-right">К-сть</th>
-                    <th className="py-1.5 px-2 text-right">Ціна</th>
-                    <th className="py-1.5 px-2 text-right">Комісія</th>
-                    <th className="py-1.5 pl-2 text-right">Дія</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {txs.map((t) => (
-                    <tr key={t.id} className="text-slate-300">
-                      <td className="py-1.5 pr-2 text-slate-400">
-                        {formatDateTime(t.executed_at)}
-                      </td>
-                      <td className="py-1.5 px-2 font-semibold">{t.symbol}</td>
-                      <td
-                        className={`py-1.5 px-2 ${
-                          t.side === "BUY" ? "text-emerald-400" : "text-rose-400"
+            {/* PnL Breakdown by Instrument / Asset Class */}
+            {pnlQuery.data && (pnlQuery.data.breakdown?.length ?? 0) > 0 && (
+              <div className="card p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                  <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                    <PieChart className="w-4 h-4 text-sky-400" />
+                    Деталізація PnL та комісій (Realized:{" "}
+                    <span className="font-mono">
+                      {formatCurrency(pnlQuery.data.realized_pnl, displayCurrency, "en-US")}
+                    </span>{" "}
+                    · Fees:{" "}
+                    <span className="font-mono">
+                      {formatCurrency(pnlQuery.data.total_fees, displayCurrency, "en-US")}
+                    </span>
+                    )
+                  </h3>
+                  <div className="flex bg-slate-800/80 p-0.5 rounded border border-slate-700 text-[11px]">
+                    {(["instrument", "asset_class"] as const).map((grp) => (
+                      <button
+                        key={grp}
+                        onClick={() => setPnlGroupBy(grp)}
+                        className={`px-2 py-0.5 rounded ${
+                          pnlGroupBy === grp
+                            ? "bg-indigo-600 text-white font-medium"
+                            : "text-slate-400 hover:text-slate-200"
                         }`}
                       >
-                        {t.side}
-                      </td>
-                      <td className="py-1.5 px-2 text-right">{t.quantity}</td>
-                      <td className="py-1.5 px-2 text-right">
-                        {formatCurrency(t.price, displayCurrency, "en-US")}
-                      </td>
-                      <td className="py-1.5 px-2 text-right">
-                        {formatCurrency(t.fee, displayCurrency, "en-US")}
-                      </td>
-                      <td className="py-1.5 pl-2 text-right">
-                        <button
-                          onClick={() => cancelTxMutation.mutate(t.id)}
-                          disabled={cancelTxMutation.isPending}
-                          title="Створити компенсуючу зворотну транзакцію"
-                          className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          Сторно
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        {grp === "instrument" ? "За активом" : "За класом"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  {pnlQuery.data.breakdown.map((b) => {
+                    const pos = b.unrealized_pnl >= 0;
+                    return (
+                      <div
+                        key={b.key}
+                        className="p-3 rounded-lg bg-slate-950/60 border border-slate-800 space-y-1 font-mono"
+                      >
+                        <div className="flex justify-between items-center">
+                          <span className="font-semibold text-slate-200 uppercase">{b.key}</span>
+                          <span className={pos ? "text-emerald-400" : "text-rose-400"}>
+                            {pos ? "+" : ""}
+                            {formatCurrency(b.unrealized_pnl, displayCurrency, "en-US")}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[11px] text-slate-400">
+                          <span>NAV: {formatCurrency(b.market_value, displayCurrency, "en-US")}</span>
+                          <span>Realized: {formatCurrency(b.realized_pnl, displayCurrency, "en-US")}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+                </>
+              ),
+            },
+            {
+              key: "positions",
+              label: "Позиції",
+              empty: false,
+              emptyText: "",
+              content: (
+                <>
+            {/* Positions Table */}
+            <div className="card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-slate-200">
+                  Відкриті позиції ({positions.length})
+                </h3>
+                {positions.length > 0 && (
+                  <button
+                    onClick={() =>
+                      downloadPositionsCsv(activePortfolio?.name ?? "portfolio", positions)
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    CSV
+                  </button>
+                )}
+              </div>
+              {positions.length === 0 ? (
+                <div className="text-xs text-slate-500 py-4">Додайте першу BUY-угоду ліворуч.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse font-mono">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-slate-400 font-sans">
+                        <th className="py-2 pr-3">Актив</th>
+                        <th className="py-2 px-2">Клас</th>
+                        <th className="py-2 px-2 text-right">К-сть</th>
+                        <th className="py-2 px-2 text-right">Сер. вхід</th>
+                        <th className="py-2 px-2 text-right">Поточна</th>
+                        <th className="py-2 px-2 text-right">Вартість</th>
+                        <th className="py-2 pl-2 text-right">Unrealized PnL</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {positions.map((pos) => {
+                        const up = pos.unrealized_pnl >= 0;
+                        return (
+                          <tr key={pos.instrument_id} className="text-slate-200">
+                            <td className="py-2 pr-3 font-semibold">{pos.symbol}</td>
+                            <td className="py-2 px-2 font-sans uppercase text-[10px] text-slate-400">
+                              {pos.asset_class}
+                            </td>
+                            <td className="py-2 px-2 text-right">{pos.quantity}</td>
+                            <td className="py-2 px-2 text-right">
+                              {formatCurrency(pos.avg_price, displayCurrency, "en-US")}
+                            </td>
+                            <td className="py-2 px-2 text-right">
+                              {formatCurrency(pos.current_price, displayCurrency, "en-US")}
+                            </td>
+                            <td className="py-2 px-2 text-right">
+                              {formatCurrency(pos.market_value, displayCurrency, "en-US")}
+                            </td>
+                            <td
+                              className={`py-2 pl-2 text-right font-semibold ${
+                                up ? "text-emerald-400" : "text-rose-400"
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-1">
+                                {up ? (
+                                  <TrendingUp className="w-3 h-3" />
+                                ) : (
+                                  <TrendingDown className="w-3 h-3" />
+                                )}
+                                {up ? "+" : ""}
+                                {formatCurrency(pos.unrealized_pnl, displayCurrency, "en-US")} (
+                                {(pos.unrealized_pnl_pct * 100).toFixed(2)}%)
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+                </>
+              ),
+            },
+            {
+              key: "ledger",
+              label: "Журнал угод",
+              empty: txs.length === 0,
+              emptyText: "Угод ще немає.",
+              content: (
+                <>
+            {/* Transaction Ledger */}
+            {txs.length > 0 && (
+              <div className="card p-5 space-y-3">
+                <h3 className="text-sm font-semibold text-slate-200">
+                  Журнал угод ({txs.length})
+                </h3>
+                <div className="overflow-x-auto max-h-[240px]">
+                  <table className="w-full text-xs text-left border-collapse font-mono">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-slate-400 font-sans">
+                        <th className="py-1.5 pr-2">Дата</th>
+                        <th className="py-1.5 px-2">Актив</th>
+                        <th className="py-1.5 px-2">Side</th>
+                        <th className="py-1.5 px-2 text-right">К-сть</th>
+                        <th className="py-1.5 px-2 text-right">Ціна</th>
+                        <th className="py-1.5 px-2 text-right">Комісія</th>
+                        <th className="py-1.5 pl-2 text-right">Дія</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60">
+                      {txs.map((t) => (
+                        <tr key={t.id} className="text-slate-300">
+                          <td className="py-1.5 pr-2 text-slate-400">
+                            {formatDateTime(t.executed_at)}
+                          </td>
+                          <td className="py-1.5 px-2 font-semibold">{t.symbol}</td>
+                          <td
+                            className={`py-1.5 px-2 ${
+                              t.side === "BUY" ? "text-emerald-400" : "text-rose-400"
+                            }`}
+                          >
+                            {t.side}
+                          </td>
+                          <td className="py-1.5 px-2 text-right">{t.quantity}</td>
+                          <td className="py-1.5 px-2 text-right">
+                            {formatCurrency(t.price, displayCurrency, "en-US")}
+                          </td>
+                          <td className="py-1.5 px-2 text-right">
+                            {formatCurrency(t.fee, displayCurrency, "en-US")}
+                          </td>
+                          <td className="py-1.5 pl-2 text-right">
+                            <button
+                              onClick={() => cancelTxMutation.mutate(t.id)}
+                              disabled={cancelTxMutation.isPending}
+                              title="Створити компенсуючу зворотну транзакцію"
+                              className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-amber-300"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Сторно
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+                </>
+              ),
+            },
+          ]}
+        />
       </section>
     </div>
   );
